@@ -241,7 +241,7 @@ int RtmpPublisher::PushAudioFrame(uint8_t *data, uint32_t size)
     {
         return 0;
     }
-    if(media_info_.audio_codec_id == RTMP_CODEC_ID_AAC && has_key_frame_)
+    }    if(media_info_.audio_codec_id == RTMP_CODEC_ID_AAC && has_key_frame_)
     {
         uint64_t timestamp = timestamp_.Elapsed();
         uint32_t play_size = size + 2;
