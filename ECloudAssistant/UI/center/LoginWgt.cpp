@@ -21,8 +21,8 @@ LoginWgt::LoginWgt(QWidget *parent)
     acountEdit_ = new QLineEdit(this);
     passwordEdit_ = new QLineEdit(this);
 
-    // [FIX-S26] ?????????,?? 86 ????????????
-    // [FIX-S26] ??????????(???? + ????)
+    // [FIX-S26] 账号输入框保持为空，由下方占位提示引导用户输入
+    // [FIX-S26] 移除硬编码的默认密码（安全风险 + 测试残留）
 
     loginBtn_ = new QPushButton(QString("登录"),this);
     connect(loginBtn_,&QPushButton::clicked,this,[this](){
