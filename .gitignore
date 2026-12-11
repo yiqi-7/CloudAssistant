@@ -1,0 +1,42 @@
+# ---------- 构建产物 ----------
+ECloudAssistant/build/
+ENET/build/
+*.obj
+*.o
+*.obj.enc
+*.pdb
+*.ilk
+*.exp
+*.lib
+*.dll
+*.exe
+*.so
+*.a
+
+# ---------- Qt 生成文件 ----------
+moc_*.cpp
+moc_*.h
+qrc_*.cpp
+ui_*.h
+*.moc
+.qmake.stash
+Makefile
+Makefile.*
+
+# ---------- 日志 ----------
+*.log
+client_*.log
+
+# ---------- 编辑器 / 系统 ----------
+.vscode/
+.idea/
+*.user
+*.suo
+*.swp
+Thumbs.db
+desktop.ini
+
+# ---------- 运行时临时文件 ----------
+*.tmp
+*.bak
+core.*

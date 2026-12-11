@@ -1,0 +1,22 @@
+[Unit]
+Description=云助教 登录服务 (LoginSvr :9868)
+After=network.target mysql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/yunzhujiao
+ExecStart=/opt/yunzhujiao/bin/LoginSvr
+Restart=on-failure
+RestartSec=3
+StandardOutput=append:/opt/yunzhujiao/logs/login.log
+StandardError=append:/opt/yunzhujiao/logs/login.log
+
+MemoryMax=200M
+MemorySwapMax=0
+
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

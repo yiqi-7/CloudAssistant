@@ -1,0 +1,23 @@
+[Unit]
+Description=云助教 RTMP 流媒体服务 (RtmpSvr :1935)
+After=network.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/yunzhujiao
+ExecStart=/opt/yunzhujiao/bin/RtmpSvr
+Restart=on-failure
+RestartSec=3
+StandardOutput=append:/opt/yunzhujiao/logs/rtmp.log
+StandardError=append:/opt/yunzhujiao/logs/rtmp.log
+
+# RTMP 要转发 1440p 视频流，缓冲需求比其它服务大，但仍设上限
+MemoryMax=400M
+MemorySwapMax=0
+
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

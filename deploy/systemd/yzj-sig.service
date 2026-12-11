@@ -1,0 +1,22 @@
+[Unit]
+Description=云助教 信令服务 (SigSvr :6540)
+After=network.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/yunzhujiao
+ExecStart=/opt/yunzhujiao/bin/SigSvr
+Restart=on-failure
+RestartSec=3
+StandardOutput=append:/opt/yunzhujiao/logs/sig.log
+StandardError=append:/opt/yunzhujiao/logs/sig.log
+
+MemoryMax=200M
+MemorySwapMax=0
+
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

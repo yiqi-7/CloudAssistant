@@ -1,0 +1,23 @@
+[Unit]
+Description=云助教 负载均衡服务 (LoadBanceSvr :8524)
+After=network.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/yunzhujiao
+ExecStart=/opt/yunzhujiao/bin/LoadBanceSvr
+Restart=on-failure
+RestartSec=3
+StandardOutput=append:/opt/yunzhujiao/logs/loadbance.log
+StandardError=append:/opt/yunzhujiao/logs/loadbance.log
+
+# 内存限制：这台机器只有 1.9G，且要跑 sub2api，给本项目设上限防止 OOM 拖垮别人
+MemoryMax=200M
+MemorySwapMax=0
+
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
