@@ -473,6 +473,16 @@ void RtmpPushManager::PushVideo(const quint8 *data, quint32 size)
 
 void RtmpPushManager::PushAudio(const quint8 *data, quint32 size)
 {
+    {
+        static long pc = 0; ++pc;
+        if(pc <= 3 || pc % 500 == 0)
+        {
+            qInfo() << "[DIAG-PUSHA] calls=" << pc
+                    << " size=" << size
+                    << " pusher=" << (pusher_ != nullptr)
+                    << " connected=" << (pusher_ ? pusher_->IsConnected() : false);
+        }
+    }
     std::shared_ptr<uint8_t> frame(new uint8_t[size],std::default_delete<uint8_t[]>());
     //拷贝数据
     memcpy(frame.get(),data,size);

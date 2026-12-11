@@ -242,7 +242,11 @@ int RtmpPublisher::PushAudioFrame(uint8_t *data, uint32_t size)
         return 0;
     }
 
-    if(media_info_.audio_codec_id == RTMP_CODEC_ID_AAC && has_key_frame_)
+    // [FIX-C56] 音频推送不再依赖 has_key_frame_ 与 audio_codec_id 判定。
+    //           原来这两个条件任一不满足就会静默丢弃音频，
+    //           表现为客户端编码正常、服务端却收不到任何音频帧。
+    //           音频与视频关键帧本就无关，只要 publish 完成即可发送。
+    if(true)
     {
         uint64_t timestamp = timestamp_.Elapsed();
         uint32_t play_size = size + 2;
