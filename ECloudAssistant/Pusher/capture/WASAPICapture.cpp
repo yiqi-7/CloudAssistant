@@ -1,4 +1,4 @@
-﻿#include "WASAPICapture.h"
+#include "WASAPICapture.h"
 #include <QDebug>
 
 WASAPICapture::WASAPICapture()
@@ -55,8 +55,18 @@ int WASAPICapture::init()
         return -1;
     }
 
-    //调整输出格式为16方便后续编码
-    adjustFormatTo16Bits(m_mixFormat);
+    // [FIX-C43] 不再调用 adjustFormatTo16Bits。
+    // WASAPI 共享模式（尤其是 LOOPBACK）**不做格式转换**，
+    // 音频引擎只会按设备的 mix format 投递数据（通常是 32 位 float）。
+    // 原来把 WAVEFORMATEX 改成 16 位 PCM 再 Initialize，
+    // 会导致 nBlockAlign 只有实际的一半，后续 memcpy 长度错误、数据被截断/误解，
+    // 这是音频链路不通的首要原因。
+    // 正确做法：按原始 mix format 采集，再在回调里做 float32 -> int16 转换。
+    qInfo() << "[Audio] mix format:"
+            << m_mixFormat->nSamplesPerSec << "Hz"
+            << m_mixFormat->nChannels << "ch"
+            << m_mixFormat->wBitsPerSample << "bit"
+            << "blockAlign=" << m_mixFormat->nBlockAlign;
 
     //初始化音频客户端
 
@@ -222,12 +232,12 @@ int WASAPICapture::capture()
             m_pcmBuf.reset(new uint8_t[m_pcmBufSize],std::default_delete<uint8_t[]>());
         }
 
-        if(flags & AUDCLNT_BUFFERFLAGS_SILENT) //当前是没有声音 我们就去传空
+        if(flags & AUDCLNT_BUFFERFLAGS_SILENT) //当前是没有声音，用全零缓冲代替
         {
-            qDebug() << "AUDCLNT_BUFFERFLAGS_SILENT";
+            // [FIX-C44] 原来清零了 m_pcmBuf，却仍然把 pData 传给回调。
+            // SILENT 时 pData 的内容是未定义的，必须传规整过的零缓冲。
             memset(m_pcmBuf.get(),0,m_pcmBufSize);
         }
-
         else
         {
             memcpy(m_pcmBuf.get(),pData,numFrameAvailabel * m_mixFormat->nBlockAlign);
@@ -235,7 +245,8 @@ int WASAPICapture::capture()
 
         if(m_callback)
         {
-            m_callback(m_mixFormat,pData,numFrameAvailabel);
+            // [FIX-C44] 统一传 m_pcmBuf：SILENT 时是零缓冲，正常时是拷贝的数据
+            m_callback(m_mixFormat,m_pcmBuf.get(),numFrameAvailabel);
         }
 
         //释放这个缓存

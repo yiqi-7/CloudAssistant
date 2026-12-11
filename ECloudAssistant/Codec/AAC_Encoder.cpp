@@ -65,6 +65,31 @@ int AACEncoder::GetSpecificConfig(uint8_t *buf, int max_buf_size)
     {
         return -1;
     }
+    // [FIX-C47] FFmpeg 的 AAC 编码器在**编码出第一帧之前**不会生成 extradata，
+    //           而 RtmpPushManager::Init() 是刚 Open 完就取序列头的，
+    //           所以 extradata_size 恒为 0，AAC 序列头永远发不出去，
+    //           拉流端因此看不到音频轨道（只有视频轨）。
+    //           这里在 extradata 为空时手工构造 2 字节 AudioSpecificConfig。
+    if(codecContxt->extradata_size <= 0 || codecContxt->extradata == nullptr)
+    {
+        static const int kSampleRateTable[] = {
+            96000, 88200, 64000, 48000, 44100, 32000, 24000,
+            22050, 16000, 12000, 11025, 8000, 7350
+        };
+        int freqIdx = 4;   // 默认 44100
+        for(int i = 0; i < 13; ++i)
+        {
+            if(kSampleRateTable[i] == codecContxt->sample_rate) { freqIdx = i; break; }
+        }
+        int chanCfg = codecContxt->ch_layout.nb_channels;
+        if(chanCfg < 1 || chanCfg > 7) chanCfg = 2;
+        if(max_buf_size < 2) return -1;
+        // AAC-LC(2) << 11 | samplingFrequencyIndex << 7 | channelConfiguration << 3
+        int asc = (2 << 11) | (freqIdx << 7) | (chanCfg << 3);
+        buf[0] = (asc >> 8) & 0xff;
+        buf[1] = asc & 0xff;
+        return 2;
+    }
     //还需要判断这个上下文参数大小跟这个输入大小对比
     if(max_buf_size < codecContxt->extradata_size)
     {

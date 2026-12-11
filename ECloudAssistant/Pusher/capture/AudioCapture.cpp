@@ -1,7 +1,8 @@
-﻿#include "AudioCapture.h"
+#include "AudioCapture.h"
 #include "AudioBuffer.h"
 #include "WASAPICapture.h"
 #include<QDebug>
+#include <vector>
 
 AudioCapture::AudioCapture()
     :capture_(nullptr)
@@ -77,9 +78,33 @@ int AudioCapture::StartCapture()
     capture_->setCallback([this](const WAVEFORMATEX *mixFormat, uint8_t *data, uint32_t samples){
         channels_ = mixFormat->nChannels;
         samplerate_ = mixFormat->nSamplesPerSec;
-        bits_per_sample_ = mixFormat->wBitsPerSample;
-        //将数据写入缓冲区
-        audio_buffer_->write((char*)data,mixFormat->nBlockAlign * samples);
+
+        // [FIX-C45] WASAPI 共享模式采集到的是 float32（mix format），
+        //           而 AAC 编码器是以 AV_SAMPLE_FMT_S16 打开的，
+        //           这里必须做 float32 -> int16 转换，否则送进去的是
+        //           被当成 int16 解释的 float 字节流，编码必然失败或全是噪音。
+        if(mixFormat->wBitsPerSample == 32)
+        {
+            uint32_t n = samples * mixFormat->nChannels;
+            static std::vector<int16_t> conv;
+            conv.resize(n);
+            const float *src = reinterpret_cast<const float*>(data);
+            for(uint32_t i = 0; i < n; ++i)
+            {
+                float v = src[i];
+                if(v >  1.0f) v =  1.0f;
+                if(v < -1.0f) v = -1.0f;
+                conv[i] = static_cast<int16_t>(v * 32767.0f);
+            }
+            bits_per_sample_ = 16;
+            audio_buffer_->write(reinterpret_cast<char*>(conv.data()), n * sizeof(int16_t));
+        }
+        else
+        {
+            bits_per_sample_ = mixFormat->wBitsPerSample;
+            //将数据写入缓冲区
+            audio_buffer_->write((char*)data,mixFormat->nBlockAlign * samples);
+        }
     });
 
     //音频需要清空来去缓存音频数据

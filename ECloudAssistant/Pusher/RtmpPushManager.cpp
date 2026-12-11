@@ -34,11 +34,11 @@ bool RtmpPushManager::Open(const QString &str)
 
     isConnect = true;
 
-    //开始采集视�?
+    //开始采集视�?
     videoCaptureThread_.reset(new std::thread([this](){
         this->EncodeVideo();
     }));
-    //开始采集音�?
+    //开始采集音�?
     audioCaptureThread_.reset(new std::thread([this](){
         this->EncodeAudio();
     }));
@@ -49,18 +49,18 @@ bool RtmpPushManager::Init()
 {
     //创建一个推流器
     pusher_ = RtmpPublisher::Create(loop_);
-    // [FIX-C23] 不再在握手前�?chunk size 改成 60000�?
-    // 原代�?pusher_->SetChunkSize(60000) 会让 RtmpConnection �?out_chunk_size_
-    // 立刻变成 60000，但 RTMP 协议要求：SET_CHUNK_SIZE 这条消息本身必须用旧�?
+    // [FIX-C23] 不再在握手前�?chunk size 改成 60000�?
+    // 原代�?pusher_->SetChunkSize(60000) 会让 RtmpConnection �?out_chunk_size_
+    // 立刻变成 60000，但 RTMP 协议要求：SET_CHUNK_SIZE 这条消息本身必须用旧�?
     // chunk size(128) 发送，之后才能切换。更关键的是本实现里
     // RtmpConnection::SetChunkSize() 会先 SetOutChunkSize(60000) 再发包，
-    // 而服务端解析器仍�?128 切分 �?后续 AMF connect 报文错位 �?
-    // 服务端一直把客户端数据当成残块累积（缓冲区无限增长），publish 永远失败�?
-    // 保守做法：两端都用默�?128，先保证互通�?
+    // 而服务端解析器仍�?128 切分 �?后续 AMF connect 报文错位 �?
+    // 服务端一直把客户端数据当成残块累积（缓冲区无限增长），publish 永远失败�?
+    // 保守做法：两端都用默�?128，先保证互通�?
     // pusher_->SetChunkSize(60000);
 
     //创建视频采集
-    screen_Capture_.reset(new GDIScreenCapture()); //采集器采集的像素要跟这个编码器初始化一�?
+    screen_Capture_.reset(new GDIScreenCapture()); //采集器采集的像素要跟这个编码器初始化一�?
     if(!screen_Capture_->Init())
     {
         qCritical() << "[RtmpPushManager] screen capture init failed";
@@ -68,13 +68,13 @@ bool RtmpPushManager::Init()
     }
 
     //视频编码
-    // [FIX-C22] 原代码硬编码 2560x1440 / 80000kbps�?
-    // 与实际屏幕分辨率不一致时采集/编码会失败或画面错乱�?
-    // 这里跟随采集器的真实尺寸，码率按 �?�?fps 自适应估算�?
+    // [FIX-C22] 原代码硬编码 2560x1440 / 80000kbps�?
+    // 与实际屏幕分辨率不一致时采集/编码会失败或画面错乱�?
+    // 这里跟随采集器的真实尺寸，码率按 �?�?fps 自适应估算�?
     const quint32 capWidth  = screen_Capture_->GetWidth();
     const quint32 capHeight = screen_Capture_->GetHeight();
     const quint32 fps       = 30;
-    // [FIX-C27] 原用 0.12 bit/pixel�?080p@30 �?7.5Mbps），实测会打满公网上行链路：`n    //   ss -tni 显示发送队列积�?200+KB、拥塞窗口塌缩到 2、RTT 200ms+，`n    //   播放端迟迟拿不到完整数据。降�?0.05�?080p@30 �?3.1Mbps）�?
+    // [FIX-C27] 原用 0.12 bit/pixel�?080p@30 �?7.5Mbps），实测会打满公网上行链路：`n    //   ss -tni 显示发送队列积�?200+KB、拥塞窗口塌缩到 2、RTT 200ms+，`n    //   播放端迟迟拿不到完整数据。降�?0.05�?080p@30 �?3.1Mbps）�?
     // 1920x1080@30 -> ~7.5 Mbps
     quint32 bitrateKbps = static_cast<quint32>(
         (static_cast<double>(capWidth) * capHeight * fps * 0.02) / 1000.0);
@@ -97,7 +97,7 @@ bool RtmpPushManager::Init()
     }
     //音频编码
     aac_encoder_.reset(new AACEncoder());
-    //初始�?
+    //初始�?
     if(!aac_encoder_->Open(audio_Capture_->GetSamplerate(),audio_Capture_->GetChannels(),AV_SAMPLE_FMT_S16,64))
     {
         return false;
@@ -173,7 +173,7 @@ bool RtmpPushManager::Init()
     //拷贝数据
     memcpy(mediaInfo.audio_specific_config.get(),extradata,audioExtraSize);
 
-    //发送这个编码参�?
+    //发送这个编码参�?
     // [FIX-C35] ????:?????????? ID?
     //   RtmpPublisher::SetMediaInfo ??? AVC sequence header ????
     //   media_info_.video_codec_id == RTMP_CODEC_ID_H264,
@@ -204,7 +204,7 @@ void RtmpPushManager::Close()
 
 void RtmpPushManager::EncodeVideo()
 {
-    //我们控制发送速率 每一秒发�?0�?
+    //我们控制发送速率 每一秒发�?0�?
     static Timestamp timeStamp;
     uint32_t fameRate = 30;
     while(!exit_ && isConnect)
@@ -232,17 +232,17 @@ void RtmpPushManager::EncodeVideo()
         {
             if(screen_Capture_->CaptureFrame(bgra_image,width,height))
             {
-                //采集之后，我们需要编�?
+                //采集之后，我们需要编�?
                 FrameContainer out_frame;
                 int encRet = h264_encoder_->Encode(&bgra_image[0],width,height,bgra_image.size(),out_frame);
                 if(encRet > 0)
                 {
-                    //编码之后开始推�?
+                    //编码之后开始推�?
                     if(out_frame.size() > 0)
                     {
                         int ret = 0;
                         PushVideo(&out_frame[0],out_frame.size());
-                        // 诊断日志：前几帧与每 30 帧打印一次，确认是否真的在推�?
+                        // 诊断日志：前几帧与每 30 帧打印一次，确认是否真的在推�?
                         static std::atomic<int> capCount{0}, encCount{0}, pushOk{0}, pushFail{0};
                         ++capCount; ++encCount;
                         if(ret >= 0) ++pushOk; else ++pushFail;
@@ -271,14 +271,14 @@ void RtmpPushManager::EncodeVideo()
             }
         }
     }
-    qInfo() << "[EncodeVideo] 推流线程退�? exit_=" << exit_ << " isConnect=" << isConnect;
+    qInfo() << "[EncodeVideo] 推流线程退�? exit_=" << exit_ << " isConnect=" << isConnect;
 }
 
 void RtmpPushManager::EncodeAudio()
 {
     //准备buffer存放音频数据
     std::shared_ptr<uint8_t> pcm_buffer(new uint8_t[48000 * 8],std::default_delete<uint8_t[]>());
-    //获取样本�?
+    //获取样本�?
     uint32_t frame_samples = aac_encoder_->GetFrames();
     while(!exit_ && isConnect)
     {
@@ -292,7 +292,7 @@ void RtmpPushManager::EncodeAudio()
             AVPacketPtr pkt_ptr = aac_encoder_->Encode(pcm_buffer.get(),frame_samples);
             if(pkt_ptr)
             {
-                //推�?
+                //推�?
                 PushAudio(pkt_ptr->data,pkt_ptr->size);
             }
         }
@@ -321,7 +321,7 @@ void RtmpPushManager::StopEncoder()
         videoCaptureThread_ = nullptr;
     }
 
-    //编码�?
+    //编码�?
     if(h264_encoder_)
     {
         h264_encoder_->Close();
@@ -356,7 +356,7 @@ void RtmpPushManager::StopCapture()
 
 bool RtmpPushManager::IsKeyFrame(const uint8_t *data, uint32_t size)
 {
-    //判断关键�?startcode 3 4
+    //判断关键�?startcode 3 4
     int startcode = 0;
     if(data[0] == 0 && data[1] == 0 && data[2] == 0)
     {
@@ -369,7 +369,7 @@ bool RtmpPushManager::IsKeyFrame(const uint8_t *data, uint32_t size)
 
     //再去获取类型
     int type = data[startcode] & 0x1f;
-    if(type == 5 || type == 7)//关键�?
+    if(type == 5 || type == 7)//关键�?
     {
         return true;
     }
@@ -381,24 +381,24 @@ void RtmpPushManager::PushVideo(const quint8 *data, quint32 size)
     // [FIX-C30] 关键修复：Annex-B -> AVCC 转换
     //
     // 原来这里只是 memcpy(data + 4, size - 4)，即「只剥掉开头的 4 字节起始码」，
-    // �?H.264 编码器（FFmpeg/libx264）输出的�?**Annex-B** 格式�?
+    // �?H.264 编码器（FFmpeg/libx264）输出的�?**Annex-B** 格式�?
     //     00 00 00 01 | NALU | 00 00 00 01 | NALU | ...
-    // �?RTMP/FLV 的视�?tag 内部要求 **AVCC** 格式�?
+    // �?RTMP/FLV 的视�?tag 内部要求 **AVCC** 格式�?
     //     [4 字节大端长度][NALU] [4 字节大端长度][NALU] ...
     //
-    // 后果：FLV 解析端（FFmpeg / mediamtx）把起始码当�?NALU 长度�?
+    // 后果：FLV 解析端（FFmpeg / mediamtx）把起始码当�?NALU 长度�?
     // 读出天文数字，整个码流解析崩溃：
-    //   - mediamtx �?"unsupported video extended type: 15" 并断开
-    //   - FFmpeg 拉流�?avformat_find_stream_info 永远拿不到流（nb_streams=0�?
+    //   - mediamtx �?"unsupported video extended type: 15" 并断开
+    //   - FFmpeg 拉流�?avformat_find_stream_info 永远拿不到流（nb_streams=0�?
     //   - 自研 RtmpSvr 是盲转发，不校验 NALU，所以看起来"推流成功"
     //
-    // 这里把每�?NALU 前面补上 4 字节大端长度，真正转�?AVCC�?
+    // 这里把每�?NALU 前面补上 4 字节大端长度，真正转�?AVCC�?
     if(size <= 4 || data == nullptr)
     {
         return;
     }
 
-    // 输出最多比输入�?3 字节/NALU，这里给足余�?
+    // 输出最多比输入�?3 字节/NALU，这里给足余�?
     std::shared_ptr<uint8_t> frame(new uint8_t[size + 4096], std::default_delete<uint8_t[]>());
     uint8_t *outBuf = frame.get();
     uint32_t outLen = 0;
@@ -426,7 +426,7 @@ void RtmpPushManager::PushVideo(const quint8 *data, quint32 size)
             ++q;
         }
         uint32_t nalLen = (uint32_t)(q - nalStart);
-        // 去掉 NALU 末尾�?trailing_zero_8bits
+        // 去掉 NALU 末尾�?trailing_zero_8bits
         while(nalLen > 0 && nalStart[nalLen - 1] == 0)
         {
             --nalLen;
@@ -440,7 +440,7 @@ void RtmpPushManager::PushVideo(const quint8 *data, quint32 size)
             memcpy(outBuf + outLen, nalStart, nalLen);
             outLen += nalLen;
         }
-        // 跳到下一�?NALU
+        // 跳到下一�?NALU
         if(q + 3 < end && q[0] == 0 && q[1] == 0 && q[2] == 0 && q[3] == 1)
         {
             p = q + 4;

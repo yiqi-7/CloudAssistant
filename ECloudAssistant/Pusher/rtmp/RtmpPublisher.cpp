@@ -29,7 +29,8 @@ int RtmpPublisher::SetMediaInfo(MediaInfo media_info)
     {
         if(media_info_.audio_specific_config_size > 0)
         {
-            //更新这个编码参数大小，我们需要添加两个字�?            aac_sequence_header_size_ = media_info_.audio_specific_config_size + 2;
+            // [FIX-C48] 该赋值原本被历史编码事故吞进了注释，导致 aac_sequence_header_size_ 恒为 0，AAC 序列头永远发不出去，拉流端看不到音频轨。
+            aac_sequence_header_size_ = media_info_.audio_specific_config_size + 2;
             aac_sequence_header_.reset(new char[aac_sequence_header_size_]);
             //填充字段
             uint8_t* data = (uint8_t*)aac_sequence_header_.get();
@@ -179,7 +180,15 @@ int RtmpPublisher::PushVideoFrame(uint8_t *data, uint32_t size)
                 has_key_frame_ = true;
                 qInfo() << "[RtmpPublisher] AVC sequence header sent, size=" << avc_sequence_header_size_;
                 rtmp_conn_->SendVideoData(0,avc_sequence_header_,avc_sequence_header_size_);
-                rtmp_conn_->SendVideoData(0,aac_sequence_header_,aac_sequence_header_size_);
+                // [FIX-C46] AAC ??????????(RTMP message type = 8)?
+                //           ????? SendVideoData(type = 9),
+                //           ????????????? AAC ???,
+                //           ????????????????(?????)?
+                if(aac_sequence_header_ && aac_sequence_header_size_ > 0)
+                {
+                    rtmp_conn_->SendAudioData(0,aac_sequence_header_,aac_sequence_header_size_);
+                    qInfo() << "[RtmpPublisher] AAC sequence header sent, size=" << aac_sequence_header_size_;
+                }
             }
             else
             {
@@ -189,22 +198,22 @@ int RtmpPublisher::PushVideoFrame(uint8_t *data, uint32_t size)
     }
     uint64_t timestamp = timestamp_.Elapsed();
     //如果已经发送第一个包
-    //发送视�?tag + 264数据
+    //发送视�?tag + 264数据
     std::shared_ptr<char> playload(new char[size + 4096],std::default_delete<char[]>());
     uint32_t playload_size = 0;
 
     //填充这个tag
     uint8_t* body = (uint8_t*)playload.get();
     uint32_t index = 0;
-    // [FIX-C31] 判断关键帧：此时 data 已经�?AVCC 格式（RtmpPushManager::PushVideo
-    //           做过 Annex-B -> AVCC 转换），�?4 字节是第一�?NALU 的长度，
-    //           �?5 字节才是 NALU 头。原来的 IsKeyFrame �?Annex-B 起始码，
-    //           �?AVCC 数据永远返回 false，导致所有帧都被标成 0x27（非关键帧）�?    bool isKey = false;
+    // [FIX-C31] 判断关键帧：此时 data 已经�?AVCC 格式（RtmpPushManager::PushVideo
+    //           做过 Annex-B -> AVCC 转换），�?4 字节是第一�?NALU 的长度，
+    //           �?5 字节才是 NALU 头。原来的 IsKeyFrame �?Annex-B 起始码，
+    //           �?AVCC 数据永远返回 false，导致所有帧都被标成 0x27（非关键帧）�?    bool isKey = false;
     bool isKey = false;
     if(size >= 5)
     {
         uint8_t nalType = data[4] & 0x1f;
-        isKey = (nalType == 5 || nalType == 7);   // IDR �?SPS
+        isKey = (nalType == 5 || nalType == 7);   // IDR �?SPS
     }
     body[index++] = isKey ? 0x17 : 0x27;
     body[index++] = 1;
@@ -212,8 +221,8 @@ int RtmpPublisher::PushVideoFrame(uint8_t *data, uint32_t size)
     body[index++] = 0;
     body[index++] = 0;
     body[index++] = 0;
-    // [FIX-C31] 删掉原来这里多写�?4 字节 size�?    //           FLV/AVC 视频 tag �?CompositionTime 之后直接就是 AVCC 数据
-    //           （每�?NALU 自带 4 字节大端长度），再写一个总长度会�?    //           解析端把整个 AVCC 缓冲区当�?一个长度为 size �?NALU"�?    //           解析必然错乱（mediamtx �?unsupported video extended type）�?
+    // [FIX-C31] 删掉原来这里多写�?4 字节 size�?    //           FLV/AVC 视频 tag �?CompositionTime 之后直接就是 AVCC 数据
+    //           （每�?NALU 自带 4 字节大端长度），再写一个总长度会�?    //           解析端把整个 AVCC 缓冲区当�?一个长度为 size �?NALU"�?    //           解析必然错乱（mediamtx �?unsupported video extended type）�?
     //拷贝
     memcpy(body + index ,data,size);
     index += size;
@@ -228,7 +237,7 @@ int RtmpPublisher::PushAudioFrame(uint8_t *data, uint32_t size)
     {
         return -1;
     }
-    // [FIX-C26] �?PushVideoFrame：publish 完成前不发音�?    if(!rtmp_conn_->IsPublishing())
+    // [FIX-C26] �?PushVideoFrame：publish 完成前不发音�?    if(!rtmp_conn_->IsPublishing())
     {
         return 0;
     }
@@ -269,9 +278,9 @@ bool RtmpPublisher::IsConnected()
 
 bool RtmpPublisher::IsKeyFrame(uint8_t *data, uint32_t size)
 {
-    // [FIX-C32] data �� AVCC ��ʽ��ÿ NALU ǰ 4 �ֽڴ�˳��ȣ������� Annex-B��
-    //           ԭ������ʼ���ж��� AVCC �±�ȻʧЧ������ has_key_frame_ ��Ϊ false��
-    //           ��Ƶ֡ȫ��������ȥ�����ﰴ AVCC ������ NALU ���͡�
+    // [FIX-C32] data �� AVCC ��ʽ��ÿ NALU ǰ 4 �ֽڴ�˳��ȣ������� Annex-B��
+    //           ԭ������ʼ���ж��� AVCC �±�ȻʧЧ������ has_key_frame_ ��Ϊ false��
+    //           ��Ƶ֡ȫ��������ȥ�����ﰴ AVCC ������ NALU ���͡�
     if(data != nullptr && size >= 5)
     {
         uint32_t pos = 0;
