@@ -28,6 +28,49 @@ static QString logFilePath()
     return path;
 }
 
+
+// [FIX-C55] 单机双开时，控制端窗口必须待在被控端**采集不到**的屏幕上。
+//           否则被控端会把自己桌面上的远程画面窗口再采集一次，
+//           形成画中画中画的无限递归：画面熵暴增 → 码率飙升 → 链路被打满。
+//           用法：ECloudAssistant.exe --id 222 --remote 111 --screen 1
+//           表示把该实例的所有窗口约束到第 1 号屏幕（副屏）。
+static int targetScreenIndex()
+{
+    const QStringList args = QCoreApplication::arguments();
+    const int idx = args.indexOf(QStringLiteral("--screen"));
+    if (idx >= 0 && idx + 1 < args.size()) {
+        bool ok = false;
+        const int n = args.at(idx + 1).toInt(&ok);
+        if (ok) return n;
+    }
+    return -1;
+}
+
+static void installScreenBinder(int screenIdx)
+{
+    if (screenIdx < 0) return;
+    const auto screens = QGuiApplication::screens();
+    if (screenIdx >= screens.size()) {
+        qWarning() << "[ScreenBinder] 指定的屏幕不存在，忽略。screen=" << screenIdx
+                   << " 可用屏幕数=" << screens.size();
+        return;
+    }
+    const QRect target = screens.at(screenIdx)->geometry();
+    qInfo() << "[ScreenBinder] 把本实例窗口约束到屏幕" << screenIdx
+            << target << "避免被对端重复采集";
+
+    auto* timer = new QTimer(qApp);
+    QObject::connect(timer, &QTimer::timeout, [target](){
+        for (QWidget* w : QApplication::topLevelWidgets()) {
+            if (!w || !w->isVisible()) continue;
+            if (!target.contains(w->frameGeometry().center())) {
+                w->move(target.topLeft() + QPoint(24, 24));
+            }
+        }
+    });
+    timer->start(400);
+}
+
 static void installFileLogger()
 {
     qInstallMessageHandler([](QtMsgType type, const QMessageLogContext&, const QString& msg){
@@ -57,6 +100,8 @@ int main(int argc, char *argv[])
 {
     QApplication a(argc, argv);
     installFileLogger();
+    installScreenBinder(targetScreenIndex());   // [FIX-C55] 把本实例窗口约束到指定屏幕
+
 
     const QStringList args = a.arguments();
     const QString mode = args.size() > 1 ? args.at(1) : QString();
