@@ -293,6 +293,16 @@ void RtmpPushManager::EncodeAudio()
             if(pkt_ptr)
             {
                 //推�?
+                // [FIX-C52] 音频编码低频统计，便于确认音频链路是否真的在工作
+                {
+                    static std::atomic<long> aenc{0};
+                    long an = ++aenc;
+                    if(an <= 3 || an % 400 == 0)
+                    {
+                        qInfo() << "[EncodeAudio] audio packets =" << an
+                                << " size=" << pkt_ptr->size;
+                    }
+                }
                 PushAudio(pkt_ptr->data,pkt_ptr->size);
             }
         }

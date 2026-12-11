@@ -10,12 +10,12 @@ RTMP 推流参考实现（最小可用）
   2. SET_CHUNK_SIZE 这条消息本身必须用旧的 chunk size(128) 发送
   3. 首块 fmt=0（完整 11 字节消息头），续块 fmt=3（仅 1 字节基础头）
 """
-import socket
+import socket, os
 import struct
 import sys
 import time
 
-HOST = "127.0.0.1"
+HOST = os.environ.get("YZJ_SERVER_HOST", "127.0.0.1")
 PORT = 1935
 APP = "live"
 STREAM = "pytest_1"

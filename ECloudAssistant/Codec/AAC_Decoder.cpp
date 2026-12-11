@@ -1,4 +1,5 @@
-﻿#include "AAC_Decoder.h"
+#include "AAC_Decoder.h"
+#include <QDebug>
 #include "Audio_Resampler.h"
 
 AAC_Decoder::AAC_Decoder(AVContext *ac, QObject *parent)
@@ -90,9 +91,11 @@ void AAC_Decoder::run()
         //pop
         audio_queue_.pop(pkt);
         //开始解码aac
-        if(avcodec_send_packet(codecCtx_,pkt.get()))
+        // [FIX-C50] 喂包失败不再静默 break，否则音频线程会悄悄退出、无法定位
+        if(int _sr = avcodec_send_packet(codecCtx_,pkt.get()))
         {
-            //如果不为0，error
+            qCritical() << "[AAC] avcodec_send_packet failed, ret=" << _sr
+                        << " size=" << pkt->size;
             break;
         }
         //开始接收
@@ -105,6 +108,8 @@ void AAC_Decoder::run()
             }
             else if(ret < 0)
             {
+                // [FIX-C50] 解码致命错误同样不能静默返回
+                qCritical() << "[AAC] avcodec_receive_frame failed, ret=" << ret;
                 return;
             }
             else

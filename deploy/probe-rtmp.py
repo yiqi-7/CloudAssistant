@@ -5,7 +5,7 @@ import struct
 import os
 import time
 
-HOST = "127.0.0.1"
+HOST = os.environ.get("YZJ_SERVER_HOST", "127.0.0.1")
 PORT = 1935
 
 print("=" * 60)

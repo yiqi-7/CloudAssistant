@@ -31,7 +31,15 @@
 namespace ClientConfig
 {
     // ---------- 服务器地址 ----------
-    inline QString serverHost()      { return QStringLiteral("127.0.0.1"); }
+    // 服务器地址：优先读环境变量 YZJ_SERVER_HOST，便于同一份代码连不同环境，
+    // 也避免把真实服务器 IP 硬编码进公开仓库。
+    //   临时指定：  set YZJ_SERVER_HOST=你的服务器IP   （Windows）
+    //               export YZJ_SERVER_HOST=你的服务器IP （Linux/macOS）
+    inline QString serverHost()
+    {
+        const QByteArray env = qgetenv("YZJ_SERVER_HOST");
+        return env.isEmpty() ? QStringLiteral("127.0.0.1") : QString::fromUtf8(env);
+    }
 
     // ---------- 端口 ----------
     inline quint16 loadBalancePort() { return 8524; }   // 负载均衡

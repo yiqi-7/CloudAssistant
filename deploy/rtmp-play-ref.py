@@ -3,9 +3,9 @@
 RTMP 播放器参考实现：验证服务端发给播放端的数据是否合法。
 握手 → connect → createStream → play → 持续接收并 dump 每条 RTMP 消息。
 """
-import socket, struct, sys, time
+import socket, os, struct, sys, time
 
-HOST = "127.0.0.1"
+HOST = os.environ.get("YZJ_SERVER_HOST", "127.0.0.1")
 PORT = 1935
 APP = "live"
 STREAM = "111_2"

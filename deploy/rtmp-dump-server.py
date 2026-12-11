@@ -4,7 +4,7 @@ RTMP 抓包监听器：伪装成 RTMP 服务端，只做握手 + 打印客户端
 用途：把 Qt 客户端发出的 C2 / SET_CHUNK_SIZE / connect 报文原始字节 dump 出来，
      与正确的参考实现逐字节对比，定位 chunk 编码错误。
 """
-import socket, struct, sys, time, threading
+import socket, os, struct, sys, time, threading
 
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 19360
 OUT = sys.argv[2] if len(sys.argv) > 2 else "/tmp/rtmp_dump.txt"

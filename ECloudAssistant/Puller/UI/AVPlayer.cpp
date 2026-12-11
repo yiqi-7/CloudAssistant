@@ -1,4 +1,4 @@
-﻿#include "TcpSocket.h"
+#include "TcpSocket.h"
 #include "AVPlayer.h"
 #include <atomic>
 #include "EventLoop.h"
@@ -91,20 +91,48 @@ void AVPlayer::audioPlay()
 {
     //音频播放，从这个音频帧队列来取pcm去播放
     AVFramePtr frame = nullptr;
+    static bool warned_no_device = false;
+    static std::atomic<long> played{0};
     while(!stop_ && avDEMuxer_ && avContext_)
     {
-        //判断音频播放大小
-        if(!AvailableBytes() || avContext_->audio_queue_.empty())
+        if(avContext_->audio_queue_.empty())
         {
             std::this_thread::sleep_for(std::chrono::milliseconds(1));
             continue;
         }
-        //pop
+        // [FIX-C51] 原判断是 `if(!AvailableBytes() || queue.empty())` 就等待。
+        //           当系统没有可用音频输出设备时 bytesFree() 恒为 0，
+        //           于是这个条件永远成立：队列只进不出、无限增长，音频永不播放。
+        //           改为：只要队列有数据就取出；有设备空间才写，否则丢弃并只告警一次。
+        int avail = AvailableBytes();
         avContext_->audio_queue_.pop(frame);
-        Write(frame);
+        if(frame)
+        {
+            long n = ++played;
+            if(n <= 3 || n % 400 == 0)
+            {
+                qInfo() << "[AudioRender] 音频帧 =" << n
+                        << " 采样数=" << frame->nb_samples
+                        << " 采样率=" << frame->sample_rate
+                        << " bytesFree=" << avail;
+            }
+            if(avail > 0)
+            {
+                Write(frame);     // Write 内部会 av_frame_unref
+            }
+            else
+            {
+                if(!warned_no_device)
+                {
+                    warned_no_device = true;
+                    qWarning() << "[AudioRender] 无可用音频输出（bytesFree=" << avail
+                               << "），音频仅解码不播放";
+                }
+                av_frame_unref(frame.get());
+            }
+        }
     }
 }
-
 void AVPlayer::videoPlay()
 {
     //视频播放
