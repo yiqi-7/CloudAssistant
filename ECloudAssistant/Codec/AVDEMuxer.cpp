@@ -123,14 +123,6 @@ void AVDEMuxer::FetchStream(const std::string &path)
                 //释放包
                 av_packet_unref(packet.get());
             }
-            // [诊断] 前几次 + 每 60 个包打印一次
-            if(pktCount <= 5 || pktCount % 60 == 0)
-            {
-                qInfo() << "[Demux] 读到包 total=" << pktCount
-                        << " video=" << vidCount << " audio=" << audCount
-                        << " 本包stream=" << packet->stream_index
-                        << " size=" << packet->size;
-            }
         }
         else
         {
@@ -145,7 +137,6 @@ void AVDEMuxer::FetchStream(const std::string &path)
 
 bool AVDEMuxer::FetchStreamInfo(const std::string &path)
 {
-    // [诊断] 拉流端信息：确认 URL 是否正确、FFmpeg 是否能打开
     qInfo() << "[Demux] 打开流:" << QString::fromStdString(path);
     // [FIX-C28] 给 RTMP 输入设置超时与探测上限，避免 avformat_find_stream_info 无限阻塞
     if(!avDict_)

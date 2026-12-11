@@ -165,7 +165,6 @@ bool RtmpPushManager::Init()
             }
             p = q;
         }
-        qInfo() << "[DIAG] scan done: sps_size=" << mediaInfo.sps_size << " pps_size=" << mediaInfo.pps_size;
     }
     uint32_t audioExtraSize = aac_encoder_->GetSpecificConfig(extradata,1024);
 

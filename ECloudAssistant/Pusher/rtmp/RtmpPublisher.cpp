@@ -24,10 +24,6 @@ int RtmpPublisher::SetMediaInfo(MediaInfo media_info)
 {
     // assign media info
     media_info_ = media_info;
-    qInfo() << "[DIAG] SetMediaInfo: video_codec_id=" << media_info_.video_codec_id
-            << " H264=" << RTMP_CODEC_ID_H264
-            << " sps_size=" << media_info_.sps_size
-            << " pps_size=" << media_info_.pps_size;
 
     if(media_info_.audio_codec_id == RTMP_CODEC_ID_AAC)
     {
@@ -97,7 +93,6 @@ int RtmpPublisher::SetMediaInfo(MediaInfo media_info)
 
             // update total header size
             avc_sequence_header_size_ = index;
-            qInfo() << "[DIAG] avc_sequence_header_size=" << avc_sequence_header_size_ << " sps_size=" << media_info_.sps_size << " pps_size=" << media_info_.pps_size;
         }
     }
     return 0;
@@ -182,7 +177,7 @@ int RtmpPublisher::PushVideoFrame(uint8_t *data, uint32_t size)
             if(this->IsKeyFrame(data,size))
             {
                 has_key_frame_ = true;
-                qInfo() << "[DIAG] send AVC sequence header, size=" << avc_sequence_header_size_;
+                qInfo() << "[RtmpPublisher] AVC sequence header sent, size=" << avc_sequence_header_size_;
                 rtmp_conn_->SendVideoData(0,avc_sequence_header_,avc_sequence_header_size_);
                 rtmp_conn_->SendVideoData(0,aac_sequence_header_,aac_sequence_header_size_);
             }

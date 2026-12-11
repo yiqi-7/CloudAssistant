@@ -86,14 +86,11 @@ void H264_Decoder::run()
         }
         //这个队列有数据，就开始去pop
         video_queue_.pop(pkt);
+        // [FIX-C42] 喂包失败不再静默 break，打印错误码便于排查
         if(int _sr = avcodec_send_packet(codecCtx_,pkt.get()))
         {
-            qCritical() << "[DIAG-DEC] send_packet failed ret=" << _sr << " size=" << pkt->size;
-            break;
-        }
-        if(false)
-        {
-            //如果是不为0，erro
+            qCritical() << "[H264] avcodec_send_packet failed, ret=" << _sr
+                        << " size=" << pkt->size;
             break;
         }
         int ret = 0;

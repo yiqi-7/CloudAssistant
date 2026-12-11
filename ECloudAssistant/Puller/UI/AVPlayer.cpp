@@ -118,18 +118,6 @@ void AVPlayer::videoPlay()
         }
         //pop
         avContext_->video_queue_.pop(frame);
-        // [诊断] 统计真正送到渲染器的视频帧数（用于验证端到端画面链路）
-        if(frame)
-        {
-            static std::atomic<long> rendered{0};
-            long n = ++rendered;
-            if(n <= 3 || n % 30 == 0)
-            {
-                qInfo() << "[Render] 已渲染视频帧 =" << n
-                        << " 尺寸 =" << frame->width << "x" << frame->height
-                        << " 格式 =" << frame->format;
-            }
-        }
         sig_repaint(frame);
     }
 }
