@@ -41,6 +41,13 @@ namespace ClientConfig
         return env.isEmpty() ? QStringLiteral("127.0.0.1") : QString::fromUtf8(env);
     }
 
+    // 登录密码：仅在密码框为空时生效，供自动化测试 / 无人值守场景使用。
+    // 交互式使用时直接输入密码即可，无需设置。
+    inline QString loginPassword()
+    {
+        const QByteArray env = qgetenv("YZJ_PASSWORD");
+        return env.isEmpty() ? QString() : QString::fromUtf8(env);
+    }
     // ---------- 端口 ----------
     inline quint16 loadBalancePort() { return 8524; }   // 负载均衡
     inline quint16 loginPort()       { return 9868; }   // 登录（兜底）

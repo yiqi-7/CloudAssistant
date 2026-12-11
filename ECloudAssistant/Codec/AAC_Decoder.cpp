@@ -1,5 +1,6 @@
 #include "AAC_Decoder.h"
 #include <QDebug>
+#include <atomic>
 #include "Audio_Resampler.h"
 
 AAC_Decoder::AAC_Decoder(AVContext *ac, QObject *parent)
@@ -121,7 +122,18 @@ void AAC_Decoder::run()
                     //重采样成功
                     if(outframe)
                     {
-                        avContext_->audio_queue_.push(outframe);
+                        // [FIX-C53] 音频解码出帧统计，确认 AAC 解码是否真的产出数据
+                    {
+                        static std::atomic<long> afr{0};
+                        long an = ++afr;
+                        if(an <= 3 || an % 400 == 0)
+                        {
+                            qInfo() << "[AAC] decoded frames =" << an
+                                    << " samples=" << outframe->nb_samples
+                                    << " rate=" << outframe->sample_rate;
+                        }
+                    }
+                    avContext_->audio_queue_.push(outframe);
                     }
                 }
                 //再将帧数据填充到

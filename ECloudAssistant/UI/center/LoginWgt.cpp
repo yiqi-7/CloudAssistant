@@ -21,8 +21,8 @@ LoginWgt::LoginWgt(QWidget *parent)
     acountEdit_ = new QLineEdit(this);
     passwordEdit_ = new QLineEdit(this);
 
-    acountEdit_->setText("17378161017");
-    passwordEdit_->setText("12345678");
+    acountEdit_->setPlaceholderText(QString("?????"));
+    // [FIX-S26] ??????????(???? + ????)
 
     loginBtn_ = new QPushButton(QString("登录"),this);
     connect(loginBtn_,&QPushButton::clicked,this,[this](){
@@ -228,6 +228,11 @@ void LoginWgt::HandleLoadLogin(LoginReply *data)
         UserLogin login;
         QString acount = acountEdit_->text();
         QString passwd = passwordEdit_->text();
+        // [FIX-S24] 密码框为空时回退到环境变量（自动化测试 / 无人值守用）
+        if(passwd.isEmpty())
+        {
+            passwd = ClientConfig::loginPassword();
+        }
         // 识别码：用 --id 指定的本机识别码，而不是硬编码 "345"
         login.SetCode(ClientConfig::instanceCode().toStdString());
         login.SetCount(acount.toStdString());
