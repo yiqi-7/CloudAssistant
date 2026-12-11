@@ -160,6 +160,17 @@ int RtmpPublisher::OpenUrl(std::string url, int msec)
 
 int RtmpPublisher::PushVideoFrame(uint8_t *data, uint32_t size)
 {
+    {
+        static long c = 0; ++c;
+        if(c <= 2 || c % 400 == 0)
+        {
+            qInfo() << "[DIAG-PTR] VIDEO this=" << (void*)this
+                    << " conn=" << (void*)rtmp_conn_.get()
+                    << " closed=" << (rtmp_conn_ ? rtmp_conn_->IsClosed() : true)
+                    << " publishing=" << (rtmp_conn_ ? rtmp_conn_->IsPublishing() : false);
+        }
+    }
+
     if(rtmp_conn_ == nullptr || rtmp_conn_->IsClosed() || size <= 5)
     {
         return -1;
@@ -233,11 +244,23 @@ int RtmpPublisher::PushVideoFrame(uint8_t *data, uint32_t size)
 
 int RtmpPublisher::PushAudioFrame(uint8_t *data, uint32_t size)
 {
+    {
+        static long c = 0; ++c;
+        if(c <= 2 || c % 400 == 0)
+        {
+            qInfo() << "[DIAG-PTR] AUDIO this=" << (void*)this
+                    << " conn=" << (void*)rtmp_conn_.get()
+                    << " closed=" << (rtmp_conn_ ? rtmp_conn_->IsClosed() : true)
+                    << " publishing=" << (rtmp_conn_ ? rtmp_conn_->IsPublishing() : false);
+        }
+    }
+
     if(rtmp_conn_ == nullptr || rtmp_conn_->IsClosed() || size <= 0)
     {
         return -1;
     }
-    // [FIX-C26] �?PushVideoFrame：publish 完成前不发音�?    if(!rtmp_conn_->IsPublishing())
+    // [FIX-C26] publish 完成前不发送（原 if 曾被编码事故吞进注释）
+    if(!rtmp_conn_->IsPublishing())
     {
         return 0;
     }
