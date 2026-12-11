@@ -106,6 +106,12 @@ void AVDEMuxer::FetchStream(const std::string &path)
         if(r == 0) //读取成功
         {
             ++pktCount;
+            // [FIX-C54] 低频统计：确认音视频包是否在正常流动
+            if(pktCount % 200 == 1)
+            {
+                qInfo() << "[Demux] packets total=" << pktCount
+                        << " video=" << vidCount << " audio=" << audCount;
+            }
             if(packet->stream_index == videoIndex)//h264数据包
             {
                 ++vidCount;
