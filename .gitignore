@@ -40,3 +40,8 @@ desktop.ini
 *.tmp
 *.bak
 core.*
+# ---------- 含隐私内容 / 一次性产物（禁止入库）----------
+deploy/evidence/
+deploy/rtmp.pcap
+deploy/rtmp_dump.txt
+deploy/server-src/yzj-src-fixed.tar.gz
