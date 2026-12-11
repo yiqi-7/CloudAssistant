@@ -77,9 +77,9 @@ bool RtmpPushManager::Init()
     // [FIX-C27] 原用 0.12 bit/pixel�?080p@30 �?7.5Mbps），实测会打满公网上行链路：`n    //   ss -tni 显示发送队列积�?200+KB、拥塞窗口塌缩到 2、RTT 200ms+，`n    //   播放端迟迟拿不到完整数据。降�?0.05�?080p@30 �?3.1Mbps）�?
     // 1920x1080@30 -> ~7.5 Mbps
     quint32 bitrateKbps = static_cast<quint32>(
-        (static_cast<double>(capWidth) * capHeight * fps * 0.02) / 1000.0);
-    if(bitrateKbps < 1200)  bitrateKbps = 1200;    // 下限 1.2 Mbps
-    if(bitrateKbps > 8000)  bitrateKbps = 8000;    // 上限 8 Mbps
+        (static_cast<double>(capWidth) * capHeight * fps * 0.006) / 1000.0);
+    if(bitrateKbps < 300)  bitrateKbps = 300;    // 下限 1.2 Mbps
+    if(bitrateKbps > 4000)  bitrateKbps = 4000;    // 上限 8 Mbps
     qInfo() << "[RtmpPushManager] 编码参数:" << capWidth << "x" << capHeight
             << "@" << fps << "fps, bitrate =" << bitrateKbps << "kbps";
 
