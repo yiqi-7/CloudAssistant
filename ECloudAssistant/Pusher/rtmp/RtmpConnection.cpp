@@ -343,6 +343,18 @@ bool RtmpConnection::SendVideoData(uint64_t timestamp, std::shared_ptr<char> pla
 
 bool RtmpConnection::SendAudioData(uint64_t timestamp, std::shared_ptr<char> playload, uint32_t playload_size)
 {
+    {
+        static long sc = 0; ++sc;
+        if(sc <= 3 || sc % 500 == 0)
+        {
+            qInfo() << "[DIAG-SA] calls=" << sc
+                    << " size=" << playload_size
+                    << " stream_id=" << stream_id_
+                    << " maxChunk=" << max_chunk_size_
+                    << " b0=" << (int)(unsigned char)playload.get()[0]
+                    << " b1=" << (int)(unsigned char)playload.get()[1];
+        }
+    }
     //发送音频数据
     if(playload_size <= 0)
     {
