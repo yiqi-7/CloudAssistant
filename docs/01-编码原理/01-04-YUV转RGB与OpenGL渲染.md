@@ -419,7 +419,6 @@ void OpenGLRender::resizeGL(int w, int h)
 
 <details>
 <summary>题 4（range 不匹配）</summary>
-
 **画面会"发灰"**：对比度降低、黑不够黑、白不够白。
 
 **原因**：limited-range 的 Y 范围是 16–235，但 shader 假设 Y 是全范围 0–255：
